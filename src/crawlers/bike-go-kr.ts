@@ -7,7 +7,15 @@ const BASE_URL = 'https://www.bike.go.kr';
 export class BikeGoKrCrawler implements Crawler {
   source = 'bike-go-kr' as const;
 
+  // 제목이 모두 같은 이름으로 추출되는 문제로 임시 비활성화
+  private static ENABLED = false;
+
   async crawl(): Promise<CrawledUrl[]> {
+    if (!BikeGoKrCrawler.ENABLED) {
+      console.log(`[bike-go-kr] 비활성화됨 (제목 파싱 문제로 임시 제외)`);
+      return [];
+    }
+
     const results: CrawledUrl[] = [];
 
     try {

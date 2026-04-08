@@ -3,7 +3,7 @@ import { NewsArticle } from '../types';
 
 let supabase: SupabaseClient | null = null;
 
-function getSupabase(): SupabaseClient {
+export function getSupabase(): SupabaseClient {
   if (supabase) return supabase;
 
   const url = process.env.SUPABASE_URL;
@@ -35,6 +35,66 @@ export async function uploadArticle(article: NewsArticle): Promise<boolean> {
   } catch (error) {
     console.error(`[upload] 에러: ${article.title}`, error instanceof Error ? error.message : error);
     return false;
+  }
+}
+
+/** DB에서 기존 source_url 목록 조회 */
+export async function getExistingUrls(): Promise<Set<string>> {
+  try {
+    const client = getSupabase();
+    const urls = new Set<string>();
+    let from = 0;
+    const pageSize = 1000;
+
+    while (true) {
+      const { data, error } = await client
+        .from('news_articles')
+        .select('source_url')
+        .range(from, from + pageSize - 1);
+
+      if (error) {
+        console.error('[dedup] DB URL 조회 실패:', error.message);
+        break;
+      }
+      if (!data || data.length === 0) break;
+
+      for (const row of data) {
+        urls.add(row.source_url);
+      }
+      if (data.length < pageSize) break;
+      from += pageSize;
+    }
+
+    console.log(`[dedup] DB 기존 URL ${urls.size}건 로드`);
+    return urls;
+  } catch (error) {
+    console.error('[dedup] DB URL 조회 에러:', error instanceof Error ? error.message : error);
+    return new Set();
+  }
+}
+
+/** DB에서 최근 30일 기사 제목 목록 조회 */
+export async function getRecentTitles(): Promise<string[]> {
+  try {
+    const client = getSupabase();
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+
+    const { data, error } = await client
+      .from('news_articles')
+      .select('title')
+      .gte('collected_at', thirtyDaysAgo);
+
+    if (error) {
+      console.error('[dedup] DB 제목 조회 실패:', error.message);
+      return [];
+    }
+
+    const titles = (data || []).map((row: { title: string }) => row.title);
+    console.log(`[dedup] DB 최근 제목 ${titles.length}건 로드`);
+    return titles;
+  } catch (error) {
+    console.error('[dedup] DB 제목 조회 에러:', error instanceof Error ? error.message : error);
+    return [];
   }
 }
 

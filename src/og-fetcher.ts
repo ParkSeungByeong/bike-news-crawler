@@ -54,10 +54,35 @@ async function fetchOgTags(url: string): Promise<OgData | null> {
 
     if (!title) return null;
 
+    // og:image 없으면 본문에서 첫 번째 의미 있는 <img> 추출
+    let imageUrl: string | undefined = ogImage || undefined;
+    if (!imageUrl) {
+      const firstImg = $('article img, .content img, .post img, main img, #content img, .entry img, img')
+        .filter((_, el) => {
+          const src = $(el).attr('src') || '';
+          if (!src) return false;
+          // 트래킹 픽셀, 아이콘, 로고 등 제외
+          if (/pixel|tracking|logo|icon|badge|avatar|spacer|1x1|blank\./i.test(src)) return false;
+          // data URI 중 너무 짧은 것 제외 (아이콘 등)
+          if (src.startsWith('data:') && src.length < 200) return false;
+          return true;
+        })
+        .first()
+        .attr('src');
+
+      if (firstImg) {
+        try {
+          imageUrl = firstImg.startsWith('http') ? firstImg : new URL(firstImg, url).href;
+        } catch {
+          // URL 파싱 실패 시 무시
+        }
+      }
+    }
+
     return {
       title,
       description,
-      imageUrl: ogImage || undefined,
+      imageUrl,
       siteName: ogSiteName || undefined,
     };
   } catch {
