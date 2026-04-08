@@ -26,17 +26,26 @@ export class DaumNewsCrawler implements Crawler {
 
         const $ = cheerio.load(data);
 
-        $('.cont_thumb, .wrap_cont, .c-item-doc').each((_, el) => {
-          const titleEl = $(el).find('a.tit_main, a.f_link_b, .tit-g a').first();
+        // 뉴스 아이템: .item-title 안에 제목/링크
+        $('.item-title').each((idx, el) => {
+          const titleEl = $(el).find('a').first();
           const title = titleEl.text().trim();
           const url = titleEl.attr('href') || '';
 
           if (!title || !url || seenUrls.has(url)) return;
           seenUrls.add(url);
 
-          const content = $(el).find('.desc, .f_eb, .desc-g').first().text().trim();
-          const thumbnailUrl = $(el).find('img').first().attr('src') || undefined;
-          const dateText = $(el).find('.date, .txt_info, .sub-txt').first().text().trim();
+          // 본문 요약: 같은 뉴스 아이템의 형제 .conts-desc 또는 .item-contents
+          const parent = $(el).parent();
+          const content = parent.find('.conts-desc a').first().text().trim();
+
+          // 썸네일
+          const thumbnailUrl = parent.find('.item-thumb img').first().attr('src')
+            || parent.find('.thumb_bf img').first().attr('data-original-src')
+            || undefined;
+
+          // 출처 정보
+          const infoText = parent.find('.item-writer .tit_item').first().text().trim();
 
           results.push({
             source: this.source,
@@ -44,7 +53,7 @@ export class DaumNewsCrawler implements Crawler {
             content: content || title,
             url,
             thumbnailUrl,
-            publishedAt: dateText || undefined,
+            publishedAt: infoText || undefined,
             crawledAt: new Date().toISOString(),
           });
         });

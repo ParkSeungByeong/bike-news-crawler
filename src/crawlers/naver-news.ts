@@ -2,60 +2,67 @@ import axios from 'axios';
 import * as cheerio from 'cheerio';
 import { Crawler, CrawlResult } from '../types';
 
-const SEARCH_URL = 'https://search.naver.com/search.naver';
-const KEYWORDS = ['자전거', '사이클링', '라이딩 자전거', '자전거 안전', '자전거 대회'];
+// 네이버 뉴스 검색이 CSR로 전환되어 Google News RSS를 사용
+const GOOGLE_NEWS_RSS = 'https://news.google.com/rss/search';
+const KEYWORDS = ['자전거', '사이클링', '자전거 안전', '자전거 대회', '전기자전거'];
 
 export class NaverNewsCrawler implements Crawler {
   source = 'naver-news' as const;
 
   async crawl(): Promise<CrawlResult[]> {
     const results: CrawlResult[] = [];
-    const seenUrls = new Set<string>();
+    const seenTitles = new Set<string>();
 
     try {
       for (const keyword of KEYWORDS) {
-        const { data } = await axios.get(SEARCH_URL, {
+        const { data } = await axios.get(GOOGLE_NEWS_RSS, {
           params: {
-            where: 'news',
-            query: keyword,
-            sort: 1, // 최신순
+            q: keyword,
+            hl: 'ko',
+            gl: 'KR',
+            ceid: 'KR:ko',
           },
-          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+          headers: { 'User-Agent': 'bike-news-crawler/1.0' },
           timeout: 15000,
         });
 
-        const $ = cheerio.load(data);
+        const $ = cheerio.load(data, { xmlMode: true });
 
-        $('.news_area, .news_wrap .bx').each((_, el) => {
-          const titleEl = $(el).find('.news_tit, a.news_tit').first();
-          const title = titleEl.text().trim() || titleEl.attr('title') || '';
-          const url = titleEl.attr('href') || '';
+        $('item').each((_, el) => {
+          const rawTitle = $(el).find('title').text().trim();
+          // 제목에서 " - 출처" 패턴 분리
+          const titleMatch = rawTitle.match(/^(.+?)\s*-\s*([^-]+)$/);
+          const title = titleMatch ? titleMatch[1].trim() : rawTitle;
+          const sourceName = titleMatch ? titleMatch[2].trim() : '';
 
-          if (!title || !url || seenUrls.has(url)) return;
-          seenUrls.add(url);
+          if (!title || seenTitles.has(title)) return;
+          seenTitles.add(title);
 
-          const content = $(el).find('.news_dsc, .dsc_wrap').first().text().trim();
-          const thumbnailUrl = $(el).find('.thumb img, .news_thumb img').first().attr('src') || undefined;
-          const dateText = $(el).find('.info_group span.info').first().text().trim();
+          const url = $(el).find('link').text().trim();
+          const pubDate = $(el).find('pubDate').text().trim();
+
+          // description에서 본문 추출
+          const descHtml = $(el).find('description').text();
+          const desc$ = cheerio.load(descHtml);
+          const content = desc$('a').first().text().trim() || title;
 
           results.push({
             source: this.source,
-            title,
-            content: content || title,
+            title: sourceName ? `${title} (${sourceName})` : title,
+            content,
             url,
-            thumbnailUrl,
-            publishedAt: dateText || undefined,
+            publishedAt: pubDate ? new Date(pubDate).toISOString() : undefined,
             crawledAt: new Date().toISOString(),
           });
         });
 
-        await delay(2000);
+        await delay(1000);
       }
     } catch (error) {
       console.error(`[naver-news] 크롤링 실패:`, error instanceof Error ? error.message : error);
     }
 
-    console.log(`[naver-news] ${results.length}건 수집`);
+    console.log(`[naver-news] ${results.length}건 수집 (Google News RSS)`);
     return results;
   }
 }
