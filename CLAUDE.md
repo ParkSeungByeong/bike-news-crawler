@@ -2,6 +2,7 @@
 
 ## 절대 규칙
 - 모든 변경사항은 반드시 git commit + push 포함
+- git push는 commit 직후 반드시 실행 (push 빠뜨리지 않기)
 - .env 파일은 절대 커밋하지 않음
 
 ## 프로젝트 개요
