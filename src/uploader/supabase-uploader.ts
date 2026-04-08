@@ -13,7 +13,9 @@ function getSupabase(): SupabaseClient {
     throw new Error('SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 환경변수 필요');
   }
 
-  supabase = createClient(url, key);
+  supabase = createClient(url, key, {
+    auth: { persistSession: false },
+  });
   return supabase;
 }
 
