@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "crawl",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["tsx", "src/index.ts", "crawl"],
+      "port": 0
+    },
+    {
+      "name": "parse",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["tsx", "src/index.ts", "parse"],
+      "port": 0
+    },
+    {
+      "name": "upload",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["tsx", "src/index.ts", "upload"],
+      "port": 0
+    },
+    {
+      "name": "full-pipeline",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["tsx", "src/index.ts", "run"],
+      "port": 0
+    }
+  ]
+}
