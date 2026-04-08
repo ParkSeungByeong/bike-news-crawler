@@ -6,19 +6,20 @@
   "scripts": {
     "build": "tsc",
     "crawl": "tsx src/index.ts crawl",
-    "parse": "tsx src/index.ts parse",
-    "upload": "tsx src/index.ts upload",
     "run": "tsx src/index.ts run",
+    "setup-db": "tsx src/setup-db.ts",
     "dev": "tsx src/index.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
     "axios": "^1.7.0",
     "cheerio": "^1.0.0",
-    "dotenv": "^16.4.5"
+    "dotenv": "^16.4.5",
+    "pg": "^8.20.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/pg": "^8.20.0",
     "tsx": "^4.16.0",
     "typescript": "^5.5.0"
   }

@@ -1,3 +1,12 @@
+export type CrawlSource =
+  | 'bikelife'
+  | 'bikemagazine'
+  | 'naver-news'
+  | 'daum-news'
+  | 'bike-go-kr'
+  | 'bike-industry'
+  | 'reddit-cycling';
+
 export type NewsCategory =
   | 'race'
   | 'product'
@@ -10,39 +19,26 @@ export type NewsCategory =
   | 'community'
   | 'tip';
 
-export type CrawlSource =
-  | 'bikelife'
-  | 'bikemagazine'
-  | 'naver-news'
-  | 'daum-news'
-  | 'bike-go-kr'
-  | 'bike-industry'
-  | 'reddit-cycling';
-
-export interface CrawlResult {
+/** 크롤러가 수집하는 URL 정보 */
+export interface CrawledUrl {
   source: CrawlSource;
-  title: string;
-  content: string;
   url: string;
-  thumbnailUrl?: string;
+  /** 목록 페이지에서 미리 추출한 제목 (OG 태그 폴백용) */
+  fallbackTitle?: string;
+  /** 목록 페이지에서 미리 추출한 날짜 */
   publishedAt?: string;
-  crawledAt: string;
 }
 
-export interface ParsedArticle {
+/** OG 태그에서 추출한 기사 메타데이터 */
+export interface OgData {
   title: string;
-  slug: string;
-  summary: string;
-  content: string;
-  thumbnailUrl?: string;
-  sourceName: string;
-  sourceUrl: string;
-  category: NewsCategory;
-  tags: string[];
-  publishedAt?: string;
+  description: string;
+  imageUrl?: string;
+  siteName?: string;
 }
 
-export interface NewsArticleRow {
+/** 최종 기사 데이터 (DB 업로드용) */
+export interface NewsArticle {
   title: string;
   slug: string;
   summary: string;
@@ -59,5 +55,5 @@ export interface NewsArticleRow {
 
 export interface Crawler {
   source: CrawlSource;
-  crawl(): Promise<CrawlResult[]>;
+  crawl(): Promise<CrawledUrl[]>;
 }

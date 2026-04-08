@@ -1,5 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { ParsedArticle, NewsArticleRow } from '../types';
+import { NewsArticle } from '../types';
 
 let supabase: SupabaseClient | null = null;
 
@@ -19,31 +19,13 @@ function getSupabase(): SupabaseClient {
   return supabase;
 }
 
-function toRow(article: ParsedArticle): NewsArticleRow {
-  return {
-    title: article.title,
-    slug: article.slug,
-    summary: article.summary,
-    content: article.content,
-    thumbnail_url: article.thumbnailUrl,
-    source_name: article.sourceName,
-    source_url: article.sourceUrl,
-    category: article.category,
-    tags: article.tags,
-    is_published: true,
-    published_at: article.publishedAt || new Date().toISOString(),
-    view_count: 0,
-  };
-}
-
-export async function uploadArticle(article: ParsedArticle): Promise<boolean> {
+export async function uploadArticle(article: NewsArticle): Promise<boolean> {
   try {
     const client = getSupabase();
-    const row = toRow(article);
 
     const { error } = await client
       .from('news_articles')
-      .upsert(row, { onConflict: 'source_url', ignoreDuplicates: true });
+      .upsert(article, { onConflict: 'source_url', ignoreDuplicates: true });
 
     if (error) {
       console.error(`[upload] 실패: ${article.title} - ${error.message}`);
@@ -56,7 +38,7 @@ export async function uploadArticle(article: ParsedArticle): Promise<boolean> {
   }
 }
 
-export async function uploadAll(articles: ParsedArticle[]): Promise<{ success: number; failed: number }> {
+export async function uploadAll(articles: NewsArticle[]): Promise<{ success: number; failed: number }> {
   let success = 0;
   let failed = 0;
 

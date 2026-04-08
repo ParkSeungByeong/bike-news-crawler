@@ -30,10 +30,9 @@
 7. Reddit r/cycling (영어)
 
 ## 스크립트
-- `npm run crawl` - 뉴스 수집
-- `npm run parse` - 본문 요약 + 태그 추출
-- `npm run upload` - Supabase 업로드
-- `npm run run` - 전체 파이프라인
+- `npm run crawl` - URL 수집
+- `npm run run` - 전체 파이프라인 (URL 수집 → OG 태그 파싱 → Supabase 업로드)
+- `npm run setup-db` - DB 마이그레이션
 
 ## Supabase
 - ride-kr 프로젝트와 동일한 DB 사용

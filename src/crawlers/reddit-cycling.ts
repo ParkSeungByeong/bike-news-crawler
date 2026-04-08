@@ -1,25 +1,22 @@
 import axios from 'axios';
-import { Crawler, CrawlResult } from '../types';
+import { Crawler, CrawledUrl } from '../types';
 
 const SUBREDDIT_URL = 'https://www.reddit.com/r/cycling/hot.json';
 
 interface RedditPost {
   data: {
     title: string;
-    selftext: string;
     url: string;
     permalink: string;
-    thumbnail: string;
     created_utc: number;
-    link_flair_text?: string;
   };
 }
 
 export class RedditCyclingCrawler implements Crawler {
   source = 'reddit-cycling' as const;
 
-  async crawl(): Promise<CrawlResult[]> {
-    const results: CrawlResult[] = [];
+  async crawl(): Promise<CrawledUrl[]> {
+    const results: CrawledUrl[] = [];
 
     try {
       const { data } = await axios.get(SUBREDDIT_URL, {
@@ -31,26 +28,23 @@ export class RedditCyclingCrawler implements Crawler {
       const posts: RedditPost[] = data?.data?.children || [];
 
       for (const post of posts) {
-        const { title, selftext, permalink, thumbnail, created_utc } = post.data;
+        const { title, permalink, created_utc } = post.data;
         const url = `https://www.reddit.com${permalink}`;
 
         if (!title) continue;
 
         results.push({
           source: this.source,
-          title,
-          content: selftext || title,
           url,
-          thumbnailUrl: thumbnail && thumbnail.startsWith('http') ? thumbnail : undefined,
+          fallbackTitle: title,
           publishedAt: new Date(created_utc * 1000).toISOString(),
-          crawledAt: new Date().toISOString(),
         });
       }
     } catch (error) {
       console.error(`[reddit-cycling] 크롤링 실패:`, error instanceof Error ? error.message : error);
     }
 
-    console.log(`[reddit-cycling] ${results.length}건 수집`);
+    console.log(`[reddit-cycling] ${results.length}건 URL 수집`);
     return results;
   }
 }
