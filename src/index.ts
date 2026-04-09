@@ -29,10 +29,14 @@ async function crawl(): Promise<CrawledUrl[]> {
   console.log('=== 1단계: URL 수집 시작 ===');
   const allUrls: CrawledUrl[] = [];
 
+  const MAX_PER_SOURCE = 5;
+
   for (const crawler of crawlers) {
     try {
       const urls = await crawler.crawl();
-      allUrls.push(...urls);
+      const limited = urls.slice(0, MAX_PER_SOURCE);
+      console.log(`[${crawler.source}] ${urls.length}건 수집 → ${limited.length}건 제한`);
+      allUrls.push(...limited);
     } catch (error) {
       console.error(`[${crawler.source}] 크롤러 실패:`, error instanceof Error ? error.message : error);
     }

@@ -33,7 +33,7 @@ const SOURCE_NAMES: Record<CrawlSource, string> = {
 };
 
 /** URL에서 OG 태그를 파싱한다 */
-async function fetchOgTags(url: string): Promise<OgData | null> {
+async function fetchOgTags(url: string): Promise<(OgData & { publishedAt?: string }) | null> {
   try {
     const { data } = await axios.get(url, {
       headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
@@ -54,15 +54,48 @@ async function fetchOgTags(url: string): Promise<OgData | null> {
 
     if (!title) return null;
 
+    // published_at 추출 (우선순위대로 시도)
+    const publishedAt = extractPublishedAt($);
+
     return {
       title,
       description,
       imageUrl: ogImage || undefined,
       siteName: ogSiteName || undefined,
+      publishedAt,
     };
   } catch {
     return null;
   }
+}
+
+/** HTML에서 기사 게시 시간을 추출 */
+function extractPublishedAt($: cheerio.CheerioAPI): string | undefined {
+  const candidates = [
+    $('meta[property="og:article:published_time"]').attr('content'),
+    $('meta[property="article:published_time"]').attr('content'),
+    $('meta[name="article:published_time"]').attr('content'),
+    $('meta[name="date"]').attr('content'),
+    $('meta[name="pubdate"]').attr('content'),
+    $('meta[name="Date"]').attr('content'),
+    $('meta[name="publish_date"]').attr('content'),
+    $('meta[property="article:modified_time"]').attr('content'),
+    $('time[datetime]').first().attr('datetime'),
+  ];
+
+  for (const raw of candidates) {
+    if (!raw) continue;
+    const trimmed = raw.trim();
+    if (trimmed && isValidDate(trimmed)) {
+      // 정규화: 파싱 가능하면 ISO로 변환
+      const parsed = new Date(trimmed);
+      if (!isNaN(parsed.getTime())) {
+        return parsed.toISOString();
+      }
+      return trimmed;
+    }
+  }
+  return undefined;
 }
 
 function detectCategory(title: string, description: string): NewsCategory {
@@ -112,6 +145,7 @@ export async function fetchOgDataForUrls(crawledUrls: CrawledUrl[]): Promise<New
     if (!og) {
       // OG 실패 시 폴백 제목이라도 있으면 사용
       if (item.fallbackTitle) {
+        const pubAt = isValidDate(item.publishedAt) ? item.publishedAt : undefined;
         articles.push({
           title: item.fallbackTitle,
           slug: slugify(item.fallbackTitle),
@@ -122,7 +156,7 @@ export async function fetchOgDataForUrls(crawledUrls: CrawledUrl[]): Promise<New
           category: detectCategory(item.fallbackTitle, ''),
           tags: extractTags(item.fallbackTitle, ''),
           is_published: true,
-          published_at: isValidDate(item.publishedAt) ? item.publishedAt : new Date().toISOString(),
+          published_at: pubAt,
           view_count: 0,
         });
         failed++;
@@ -135,6 +169,10 @@ export async function fetchOgDataForUrls(crawledUrls: CrawledUrl[]): Promise<New
     const title = og.title;
     const description = og.description;
 
+    // published_at: OG 태그에서 추출한 값 > 크롤러 수집 값 > undefined(null)
+    const pubAt = og.publishedAt
+      || (isValidDate(item.publishedAt) ? item.publishedAt : undefined);
+
     articles.push({
       title,
       slug: slugify(title),
@@ -146,7 +184,7 @@ export async function fetchOgDataForUrls(crawledUrls: CrawledUrl[]): Promise<New
       category: detectCategory(title, description),
       tags: extractTags(title, description),
       is_published: true,
-      published_at: isValidDate(item.publishedAt) ? item.publishedAt : new Date().toISOString(),
+      published_at: pubAt,
       view_count: 0,
     });
     success++;
